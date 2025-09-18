@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Animated } from 'react-native';
-import { Surface, TextInput, Button, Text } from 'react-native-paper';
-import supabase from '@/utils/supabaseClient';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, Keyboard, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
+import { TextInput, Button, Text } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import { Ionicons } from '@expo/vector-icons';
 
 type AuthPageProps = {
   onAuthSuccess: () => void;
@@ -14,33 +16,41 @@ const AuthPage = ({ onAuthSuccess }: AuthPageProps) => {
   const [lastName, setLastName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Animation refs
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
-    // Animate the form when the component mounts
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: true,
-    }).start();
+    const keyboardDidShowListener = Keyboard.addListener(
+      'keyboardDidShow',
+      () => {
+        setKeyboardVisible(true);
+      }
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+      'keyboardDidHide',
+      () => {
+        setKeyboardVisible(false);
+      }
+    );
 
-    Animated.timing(slideAnim, {
-      toValue: 0,
-      duration: 500,
-      useNativeDriver: true,
-    }).start();
+    return () => {
+      keyboardDidHideListener.remove();
+      keyboardDidShowListener.remove();
+    };
   }, []);
 
   const handleLogin = async () => {
     setLoading(true);
     setError(null);
     try {
-      const { error } = await supabase.client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      onAuthSuccess();
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      if (email === 'test@example.com' && password === 'password') {
+        onAuthSuccess();
+      } else {
+        throw new Error('Invalid credentials. Use demo credentials.');
+      }
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -51,21 +61,17 @@ const AuthPage = ({ onAuthSuccess }: AuthPageProps) => {
   const handleSignup = async () => {
     setLoading(true);
     setError(null);
-
     if (!email || !password || !firstName || !lastName) {
       setError('Please fill in all fields.');
+      setLoading(false);
       return;
     }
-
     try {
-      const { data, error } = await supabase.client.auth.signUp({ email, password });
-      if (error) throw error;
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // For demo purposes, just simulate success
       onAuthSuccess();
-
-      if (!data.user?.id) throw new Error('User ID not found');
-      const success = await supabase.updateRowInTable('crew', { id: data.user.id, first_name: firstName, last_name: lastName });
-      if (!success) throw new Error('Failed to update user information');
-
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -73,163 +79,373 @@ const AuthPage = ({ onAuthSuccess }: AuthPageProps) => {
     }
   };
 
+  const toggleFormMode = () => {
+    setIsSignUp(!isSignUp);
+    setError(null);
+  };
+
+  const handleBackgroundPress = () => {
+    Keyboard.dismiss();
+  };
+
   return (
-    <Surface
-      style={{
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 20,
-        backgroundColor: '#121212',
-      }}
+    <KeyboardAvoidingView 
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <Animated.View
-        style={{
-          width: '100%',
-          maxWidth: 400,
-          padding: 20,
-          backgroundColor: '#1E1E1E',
-          borderRadius: 12,
-          shadowOpacity: 0.4,
-          shadowOffset: { width: 0, height: 5 },
-          elevation: 10,
-          opacity: fadeAnim,
-          transform: [{ translateY: slideAnim }],
-        }}
+      {/* Gradient Background */}
+      <LinearGradient
+        colors={['#007AFF', '#5856D6', '#AF52DE']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* Liquid Blobs */}
+      <View style={styles.liquidBackground}>
+        <View style={[styles.liquidBlob, styles.liquidBlob1]} />
+        <View style={[styles.liquidBlob, styles.liquidBlob2]} />
+        <View style={[styles.liquidBlob, styles.liquidBlob3]} />
+      </View>
+
+      <ScrollView 
+        contentContainerStyle={styles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
       >
-        <Text
-          style={{
-            textAlign: 'center',
-            color: '#E94560',
-            fontSize: 24,
-            fontWeight: 'bold',
-            marginBottom: 20,
-          }}
-        >
-          Welcome Back
-        </Text>
+        <View style={styles.formContainer}>
+          <BlurView intensity={90} tint="light" style={StyleSheet.absoluteFill} />
 
-        <TextInput
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Enter your email"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          style={{ marginBottom: 10, backgroundColor: '#292929' }}
-          theme={{ colors: { primary: '#E94560', text: '#fff' } }}
+          {/* Glass Effect Overlay */}
+          <View style={styles.glassEffect} />
+
+          <View style={[styles.formContent, isKeyboardVisible && styles.formContentKeyboard]}>
+            <View style={styles.logoContainer}>
+              <Ionicons name="lock-closed" size={32} color="#007AFF" />
+              <Text style={styles.title}>
+                {isSignUp ? 'Create Account' : 'Welcome Back'}
+              </Text>
+              <Text style={styles.subtitle}>
+                {isSignUp ? 'Join our community today' : 'Sign in to continue'}
+              </Text>
+            </View>
+
+            <TextInput
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Enter your email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              style={styles.input}
+              left={<TextInput.Icon icon="email" color="#007AFF" />}
+              mode="outlined"
+              outlineColor="rgba(0, 122, 255, 0.3)"
+              activeOutlineColor="#007AFF"
+              theme={{
+                colors: {
+                  text: '#000',
+                  placeholder: 'rgba(0,0,0,0.5)',
+                  background: 'rgba(255, 255, 255, 0.8)',
+                },
+                roundness: 12,
+              }}
+            />
+
+            <TextInput
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Enter your password"
+              secureTextEntry
+              style={styles.input}
+              left={<TextInput.Icon icon="lock" color="#007AFF" />}
+              mode="outlined"
+              outlineColor="rgba(0, 122, 255, 0.3)"
+              activeOutlineColor="#007AFF"
+              theme={{
+                colors: {
+                  text: '#000',
+                  placeholder: 'rgba(0,0,0,0.5)',
+                  background: 'rgba(255, 255, 255, 0.8)',
+                },
+                roundness: 12,
+              }}
+            />
+
+            {isSignUp && (
+              <>
+                <View style={styles.nameRow}>
+                  <TextInput
+                    label="First Name"
+                    value={firstName}
+                    onChangeText={setFirstName}
+                    placeholder="First name"
+                    style={[styles.input, styles.halfInput]}
+                    mode="outlined"
+                    outlineColor="rgba(0, 122, 255, 0.3)"
+                    activeOutlineColor="#007AFF"
+                    theme={{
+                      colors: {
+                        text: '#000',
+                        placeholder: 'rgba(0,0,0,0.5)',
+                        background: 'rgba(255, 255, 255, 0.8)',
+                      },
+                      roundness: 12,
+                    }}
+                  />
+                  <TextInput
+                    label="Last Name"
+                    value={lastName}
+                    onChangeText={setLastName}
+                    placeholder="Last name"
+                    style={[styles.input, styles.halfInput]}
+                    mode="outlined"
+                    outlineColor="rgba(0, 122, 255, 0.3)"
+                    activeOutlineColor="#007AFF"
+                    theme={{
+                      colors: {
+                        text: '#000',
+                        placeholder: 'rgba(0,0,0,0.5)',
+                        background: 'rgba(255, 255, 255, 0.8)',
+                      },
+                      roundness: 12,
+                    }}
+                  />
+                </View>
+              </>
+            )}
+
+            {error && (
+              <View style={styles.errorContainer}>
+                <Ionicons name="warning" size={16} color="#FF3B30" />
+                <Text style={styles.errorText}>
+                  {error}
+                </Text>
+              </View>
+            )}
+
+            <Button
+              mode="contained"
+              onPress={isSignUp ? handleSignup : handleLogin}
+              loading={loading}
+              disabled={loading}
+              style={styles.primaryButton}
+              labelStyle={styles.buttonLabel}
+              icon={isSignUp ? "account-plus" : "login"}
+            >
+              {isSignUp ? 'Create Account' : 'Sign In'}
+            </Button>
+
+            <Button
+              mode="text"
+              onPress={toggleFormMode}
+              style={styles.toggleButton}
+              labelStyle={styles.toggleButtonLabel}
+              disabled={loading}
+            >
+              {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
+            </Button>
+
+            {!isKeyboardVisible && (
+              <View style={styles.demoSection}>
+                <Text style={styles.demoTitle}>Demo Credentials</Text>
+                <View style={styles.demoCredentials}>
+                  <Text style={styles.demoText}>Email: test@example.com</Text>
+                  <Text style={styles.demoText}>Password: password</Text>
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Invisible touchable area for dismissing keyboard */}
+      {isKeyboardVisible && (
+        <TouchableOpacity 
+          style={styles.dismissArea} 
+          onPress={handleBackgroundPress}
+          activeOpacity={1}
         />
-
-        <TextInput
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Enter your password"
-          secureTextEntry
-          style={{ marginBottom: 10, backgroundColor: '#292929' }}
-          theme={{ colors: { primary: '#E94560', text: '#fff' } }}
-        />
-
-        <Text
-          style={{
-            textAlign: 'center',
-            color: '#E94560',
-            fontSize: 20,
-            fontWeight: 'bold',
-            marginBottom: 20,
-          }}
-        >
-          Sign Up Addition
-        </Text>
-
-        <TextInput
-          label="First Name"
-          value={firstName}
-          onChangeText={setFirstName}
-          placeholder="Enter your first name"
-          style={{ marginBottom: 10, backgroundColor: '#292929' }}
-          theme={{ colors: { primary: '#E94560', text: '#fff' } }}
-        />
-
-        <TextInput
-          label="Last Name"
-          value={lastName}
-          onChangeText={setLastName}
-          placeholder="Enter your last name"
-          style={{ marginBottom: 10, backgroundColor: '#292929' }}
-          theme={{ colors: { primary: '#E94560', text: '#fff' } }}
-        />
-
-        {error && (
-          <Text style={{ color: '#ff4d4d', textAlign: 'center', fontSize: 14, marginBottom: 10 }}>
-            {error}
-          </Text>
-        )}
-
-        <Button
-          mode="contained"
-          onPress={handleLogin}
-          loading={loading}
-          style={{
-            marginBottom: 10,
-            backgroundColor: '#E94560',
-            borderRadius: 20,
-          }}
-          labelStyle={{ fontSize: 16, color: '#fff' }} // Ensure white text
-        >
-          Login
-        </Button>
-
-        <Button
-          mode="outlined"
-          onPress={handleSignup}
-          disabled={loading}
-          theme={{ colors: { primary: '#E94560' } }}
-          style={{
-            borderColor: '#E94560',
-            borderWidth: 2,
-            borderRadius: 20,
-          }}
-          labelStyle={{ fontSize: 16, color: '#E94560' }}
-        >
-          Sign Up
-        </Button>
-
-        <Surface>
-          <Text
-            style={{
-              textAlign: 'center',
-              color: '#E94560',
-              fontSize: 14,
-              marginTop: 10,
-            }}
-          >
-            Demo
-          </Text>
-          <Text
-            style={{
-              textAlign: 'center',
-              color: '#E94560',
-              fontSize: 14,
-              marginTop: 10,
-            }}
-          >
-            Email: test@example.com
-          </Text>
-          <Text
-            style={{
-              textAlign: 'center',
-              color: '#E94560',
-              fontSize: 14,
-              marginTop: 10,
-            }}
-          >
-            Password: password
-          </Text>
-        </Surface>
-      </Animated.View>
-    </Surface>
+      )}
+    </KeyboardAvoidingView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  dismissArea: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'transparent',
+  },
+  liquidBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  liquidBlob: {
+    position: 'absolute',
+    opacity: 0.5,
+    borderRadius: 150,
+  },
+  liquidBlob1: {
+    width: 200,
+    height: 200,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    top: '20%',
+    left: '10%',
+  },
+  liquidBlob2: {
+    width: 300,
+    height: 300,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    top: '50%',
+    right: '15%',
+  },
+  liquidBlob3: {
+    width: 250,
+    height: 250,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    bottom: '10%',
+    left: '20%',
+  },
+  formContainer: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  glassEffect: {
+    position: 'absolute',
+    top: '-50%',
+    left: '-50%',
+    width: '200%',
+    height: '200%',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  formContent: {
+    padding: 24,
+  },
+  formContentKeyboard: {
+    padding: 20,
+  },
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  title: {
+    textAlign: 'center',
+    color: '#000',
+    fontSize: 28,
+    fontWeight: '700',
+    marginTop: 10,
+    marginBottom: 5,
+  },
+  subtitle: {
+    textAlign: 'center',
+    color: 'rgba(0,0,0,0.6)',
+    fontSize: 16,
+    fontWeight: '400',
+  },
+  input: {
+    marginBottom: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  halfInput: {
+    flex: 1,
+    marginHorizontal: 4,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 59, 48, 0.1)',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  errorText: {
+    color: '#FF3B30',
+    marginLeft: 8,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  primaryButton: {
+    marginBottom: 16,
+    backgroundColor: '#007AFF',
+    borderRadius: 12,
+    paddingVertical: 8,
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  buttonLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+  },
+  toggleButton: {
+    marginBottom: 20,
+  },
+  toggleButtonLabel: {
+    fontSize: 14,
+    color: '#007AFF',
+    fontWeight: '500',
+  },
+  demoSection: {
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  demoTitle: {
+    textAlign: 'center',
+    color: 'rgba(0,0,0,0.6)',
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  demoCredentials: {
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+    padding: 12,
+    borderRadius: 12,
+  },
+  demoText: {
+    textAlign: 'center',
+    color: '#007AFF',
+    fontSize: 13,
+    marginBottom: 4,
+  },
+});
 
 export default AuthPage;
